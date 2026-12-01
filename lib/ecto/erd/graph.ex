@@ -77,7 +77,7 @@ defmodule Ecto.ERD.Graph do
   end
 
   defp components(schema_module, relation_types) do
-    if ecto_schema?(schema_module) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(schema_module) do
       relation_components =
         Enum.flat_map(relation_types, &components_from_relations(schema_module, &1))
 
@@ -131,7 +131,7 @@ defmodule Ecto.ERD.Graph do
          field: field,
          cardinality: cardinality
        }) do
-    if ecto_schema?(related) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
       [
         Edge.new(%{
           from: {owner.__schema__(:source), owner, {:field, field}},
@@ -155,7 +155,7 @@ defmodule Ecto.ERD.Graph do
          related_key: related_key,
          field: field
        }) do
-    if ecto_schema?(related) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
       related_source = related.__schema__(:source)
       owner_source = owner.__schema__(:source)
 
@@ -183,7 +183,7 @@ defmodule Ecto.ERD.Graph do
          cardinality: cardinality,
          field: field
        }) do
-    if ecto_schema?(related) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
       related_source = related.__schema__(:source)
       owner_source = owner.__schema__(:source)
 
@@ -210,8 +210,8 @@ defmodule Ecto.ERD.Graph do
          related: related,
          join_keys: [{join_source_owner_fk, owner_pk}, {join_source_related_fk, related_pk}]
        }) do
-    if ecto_schema?(related) do
-      if is_atom(join_through) and not ecto_schema?(join_through) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
+      if is_atom(join_through) and not Ecto.ERD.SchemaModules.ecto_schema?(join_through) do
         Logger.warning(
           "Skipping association `many_to_many #{inspect(field)}` in schema #{inspect(owner)}: #{inspect(join_through)} is not an Ecto schema"
         )
@@ -274,30 +274,5 @@ defmodule Ecto.ERD.Graph do
 
   defp from_relation_struct(%Ecto.Association.HasThrough{}) do
     []
-  end
-
-  defp ecto_schema?(module) do
-    if function_exported?(module, :__schema__, 1) do
-      schema_api_complete?(module)
-    else
-      false
-    end
-  end
-
-  defp schema_api_complete?(module) do
-    fields = module.__schema__(:fields)
-    associations = module.__schema__(:associations)
-    embeds = module.__schema__(:embeds)
-
-    module.__schema__(:primary_key)
-    module.__schema__(:source)
-
-    Enum.each(fields, &module.__schema__(:type, &1))
-    Enum.each(associations, &module.__schema__(:association, &1))
-    Enum.each(embeds, &module.__schema__(:embed, &1))
-
-    true
-  rescue
-    _error -> false
   end
 end

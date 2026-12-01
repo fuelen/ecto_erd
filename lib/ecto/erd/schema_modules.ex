@@ -16,7 +16,12 @@ defmodule Ecto.ERD.SchemaModules do
     end)
     |> Enum.filter(fn module ->
       Code.ensure_loaded!(module)
-      function_exported?(module, :__schema__, 1) and module != Ecto.Schema
+      ecto_schema?(module) and module != Ecto.Schema
     end)
+  end
+
+  def ecto_schema?(module) do
+    function_exported?(module, :__schema__, 1) and
+      function_exported?(module, :__changeset__, 0)
   end
 end

@@ -1,11 +1,11 @@
 defmodule Ecto.ERDTest.IncompleteSchema do
-  def __schema__(:fields), do: []
+  def __schema__(:query), do: :query
 end
 
 defmodule Ecto.ERDTest do
   use ExUnit.Case
   import ExUnit.CaptureLog
-  alias Ecto.ERD.{Node, Field, Graph, Edge, Render}
+  alias Ecto.ERD.{Node, Field, Graph, Edge, Render, SchemaModules}
   alias Ecto.ERD.Document.{D2, DBML, Dot, Mermaid, PlantUML, QuickDBD}
 
   setup_all do
@@ -14,6 +14,8 @@ defmodule Ecto.ERDTest do
   end
 
   test "skips modules that implement only part of the Ecto schema API" do
+    refute SchemaModules.ecto_schema?(Ecto.ERDTest.IncompleteSchema)
+
     log =
       capture_log(fn ->
         assert Graph.new([Ecto.ERDTest.IncompleteSchema], [:associations, :embeds]) == %Graph{
