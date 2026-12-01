@@ -1,3 +1,7 @@
+defmodule Ecto.ERDTest.IncompleteSchema do
+  def __schema__(:fields), do: []
+end
+
 defmodule Ecto.ERDTest do
   use ExUnit.Case
   import ExUnit.CaptureLog
@@ -7,6 +11,18 @@ defmodule Ecto.ERDTest do
   setup_all do
     Enum.each(Ecto.ERD.Example.schemas(), &Code.ensure_loaded!/1)
     :ok
+  end
+
+  test "skips modules that implement only part of the Ecto schema API" do
+    log =
+      capture_log(fn ->
+        assert Graph.new([Ecto.ERDTest.IncompleteSchema], [:associations, :embeds]) == %Graph{
+                 nodes: [],
+                 edges: []
+               }
+      end)
+
+    assert log =~ "does not implement the Ecto schema API"
   end
 
   defp enum_field(values) do

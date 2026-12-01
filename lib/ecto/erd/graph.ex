@@ -101,7 +101,10 @@ defmodule Ecto.ERD.Graph do
 
       [node | relation_components]
     else
-      Logger.warning("Skipping schema #{schema_module}: not found")
+      Logger.warning(
+        "Skipping schema #{inspect(schema_module)}: does not implement the Ecto schema API"
+      )
+
       []
     end
   end
@@ -274,6 +277,27 @@ defmodule Ecto.ERD.Graph do
   end
 
   defp ecto_schema?(module) do
-    function_exported?(module, :__schema__, 1)
+    if function_exported?(module, :__schema__, 1) do
+      schema_api_complete?(module)
+    else
+      false
+    end
+  end
+
+  defp schema_api_complete?(module) do
+    fields = module.__schema__(:fields)
+    associations = module.__schema__(:associations)
+    embeds = module.__schema__(:embeds)
+
+    module.__schema__(:primary_key)
+    module.__schema__(:source)
+
+    Enum.each(fields, &module.__schema__(:type, &1))
+    Enum.each(associations, &module.__schema__(:association, &1))
+    Enum.each(embeds, &module.__schema__(:embed, &1))
+
+    true
+  rescue
+    _error -> false
   end
 end
