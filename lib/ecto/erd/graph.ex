@@ -77,7 +77,7 @@ defmodule Ecto.ERD.Graph do
   end
 
   defp components(schema_module, relation_types) do
-    if ecto_schema?(schema_module) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(schema_module) do
       relation_components =
         Enum.flat_map(relation_types, &components_from_relations(schema_module, &1))
 
@@ -101,7 +101,10 @@ defmodule Ecto.ERD.Graph do
 
       [node | relation_components]
     else
-      Logger.warning("Skipping schema #{schema_module}: not found")
+      Logger.warning(
+        "Skipping schema #{inspect(schema_module)}: does not implement the Ecto schema API"
+      )
+
       []
     end
   end
@@ -128,7 +131,7 @@ defmodule Ecto.ERD.Graph do
          field: field,
          cardinality: cardinality
        }) do
-    if ecto_schema?(related) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
       [
         Edge.new(%{
           from: {owner.__schema__(:source), owner, {:field, field}},
@@ -152,7 +155,7 @@ defmodule Ecto.ERD.Graph do
          related_key: related_key,
          field: field
        }) do
-    if ecto_schema?(related) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
       related_source = related.__schema__(:source)
       owner_source = owner.__schema__(:source)
 
@@ -180,7 +183,7 @@ defmodule Ecto.ERD.Graph do
          cardinality: cardinality,
          field: field
        }) do
-    if ecto_schema?(related) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
       related_source = related.__schema__(:source)
       owner_source = owner.__schema__(:source)
 
@@ -207,8 +210,8 @@ defmodule Ecto.ERD.Graph do
          related: related,
          join_keys: [{join_source_owner_fk, owner_pk}, {join_source_related_fk, related_pk}]
        }) do
-    if ecto_schema?(related) do
-      if is_atom(join_through) and not ecto_schema?(join_through) do
+    if Ecto.ERD.SchemaModules.ecto_schema?(related) do
+      if is_atom(join_through) and not Ecto.ERD.SchemaModules.ecto_schema?(join_through) do
         Logger.warning(
           "Skipping association `many_to_many #{inspect(field)}` in schema #{inspect(owner)}: #{inspect(join_through)} is not an Ecto schema"
         )
@@ -271,9 +274,5 @@ defmodule Ecto.ERD.Graph do
 
   defp from_relation_struct(%Ecto.Association.HasThrough{}) do
     []
-  end
-
-  defp ecto_schema?(module) do
-    function_exported?(module, :__schema__, 1)
   end
 end
